@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>My Favorite Foods</title>
+  <style>
+    :root{ --bg:#0f1724; --card:#0b1220; --accent:#ff6b6b; --muted:#94a3b8; --glass: rgba(255,255,255,0.04);} 
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#081226 0%, #071021 60%);color:#e6eef8;-webkit-font-smoothing:antialiased}
+
+    .container{max-width:1100px;margin:36px auto;padding:20px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#ff9a9e,#fecfef);display:flex;align-items:center;justify-content:center;font-weight:700;color:#111}
+    h1{margin:0;font-size:1.6rem}
+    p.lead{margin:6px 0 0;color:var(--muted)}
+
+    main{margin-top:22px}
+    .toolbar{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+    .search{flex:1;min-width:200px}
+    input[type=text],select{width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:var(--glass);color:inherit}
+    button{background:var(--accent);border:0;padding:10px 14px;border-radius:10px;color:#111;font-weight:600;cursor:pointer}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px}
+    .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.03);backdrop-filter: blur(6px);}
+    .media{height:150px;background-size:cover;background-position:center}
+    .card-body{padding:12px}
+    .card-title{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .card-title h3{margin:0;font-size:1rem}
+    .tags{color:var(--muted);font-size:.85rem;margin-top:8px}
+    .actions{display:flex;gap:8px;margin-top:12px}
+    .btn-like{background:transparent;border:0;padding:8px;border-radius:8px;cursor:pointer}
+    .btn-like.hearted{background:rgba(255,107,107,0.12)}
+
+    .add-form{margin-top:20px;background:var(--card);padding:14px;border-radius:12px;border:1px solid rgba(255,255,255,0.02)}
+    .form-grid{display:grid;grid-template-columns:1fr 120px;gap:10px}
+
+    footer{margin-top:26px;color:var(--muted);font-size:.92rem;text-align:center}
+
+    @media (max-width:520px){.form-grid{grid-template-columns:1fr}}
+
+    /* small helpers */
+    .small{font-size:.86rem}
+    .pill{display:inline-block;padding:6px 10px;border-radius:999px;background:rgba(255,255,255,0.02);font-weight:600}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="logo">FF</div>
+        <div>
+          <h1>My Favorite Foods</h1>
+          <p class="lead">A small gallery of foods I love — save favorites, add your own, and search.</p>
+        </div>
+      </div>
+      <div class="pill small">Made with ❤️</div>
+    </header>
+
+    <main>
+      <div class="toolbar">
+        <div class="search">
+          <input id="q" type="text" placeholder="Search foods, tags or ingredients..." />
+        </div>
+        <select id="sort">
+          <option value="recent">Sort: Most Recent</option>
+          <option value="alpha">Sort: A → Z</option>
+          <option value="fav">Sort: Favorites First</option>
+        </select>
+        <button id="clear" class="ghost">Clear All</button>
+      </div>
+
+      <section id="gallery" class="grid" aria-live="polite">
+        <!-- cards injected here -->
+      </section>
+
+      <section class="add-form">
+        <h3 style="margin-top:0">Add a Food</h3>
+        <div class="form-grid">
+          <input id="foodName" type="text" placeholder="Food name (e.g. Pad Thai)" />
+          <input id="foodImg" type="text" placeholder="Image URL (optional)" />
+        </div>
+        <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+          <input id="foodTags" type="text" placeholder="Tags (comma separated)" style="flex:1;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.06);background:var(--glass)" />
+          <button id="addBtn">Add Food</button>
+        </div>
+        <p class="small" style="margin-top:8px;color:var(--muted)">Tip: leave the image blank to use a tasteful placeholder.</p>
+      </section>
+
+      <footer>
+        <small>Built for learning & sharing. Open the page source to customize styles and images.</small>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    // Small data set with images (unsplash source). In a real app you'd fetch these from a server.
+    const DEFAULTS = [
+      {id:uid(),name:'Margherita Pizza',tags:['Italian','cheesy'],img:'https://images.unsplash.com/photo-1542444459-db8c3f0d8def?q=80&w=1400&auto=format&fit=crop&crop=entropy'},
+      {id:uid(),name:'Sushi Platter',tags:['Japanese','seafood'],img:'https://images.unsplash.com/photo-1562158070-3c1e9f0d0a5f?q=80&w=1400&auto=format&fit=crop&crop=entropy'},
+      {id:uid(),name:'Pani Puri',tags:['Indian','streetfood','spicy'],img:'https://images.unsplash.com/photo-1570197788369-1bd4b8b9b1a0?q=80&w=1400&auto=format&fit=crop&crop=entropy'},
+      {id:uid(),name:'Chocolate Cake',tags:['dessert','sweet'],img:'https://images.unsplash.com/photo-1542826438-4f75b0e5b9b9?q=80&w=1400&auto=format&fit=crop&crop=entropy'},
+      {id:uid(),name:'Ramen',tags:['Japanese','noodles'],img:'https://images.unsplash.com/photo-1543353071-087092ec393a?q=80&w=1400&auto=format&fit=crop&crop=entropy'}
+    ];
+
+    // Utilities
+    function uid(){ return Math.random().toString(36).slice(2,9) }
+    function byId(id){return document.getElementById(id)}
+
+    // App state persisted to localStorage
+    const STORAGE_KEY = 'favoriteFoods_v1';
+    let state = loadState();
+
+    function loadState(){
+      try{
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if(raw) return JSON.parse(raw);
+      }catch(e){console.warn('load failed',e)}
+      return {items: DEFAULTS, favs: {}};
+    }
+    function saveState(){
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Render
+    const gallery = byId('gallery');
+    function render(){
+      const q = byId('q').value.trim().toLowerCase();
+      const sort = byId('sort').value;
+      let items = [...state.items];
+
+      if(q){
+        items = items.filter(i => i.name.toLowerCase().includes(q) || (i.tags||[]).join(' ').toLowerCase().includes(q));
+      }
+
+      if(sort==='alpha') items.sort((a,b)=>a.name.localeCompare(b.name));
+      if(sort==='fav') items.sort((a,b)=> (state.favs[b.id]?1:0) - (state.favs[a.id]?1:0));
+
+      gallery.innerHTML = '';
+      if(items.length===0){
+        gallery.innerHTML = '<div style="grid-column:1/-1;padding:30px;border-radius:12px;background:rgba(255,255,255,0.02);text-align:center;color:var(--muted)">No foods found.</div>';
+        return;
+      }
+
+      for(const item of items){
+        const el = document.createElement('article');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="media" style="background-image:url('${item.img || placeholderFor(item.name)}')" aria-hidden="true"></div>
+          <div class="card-body">
+            <div class="card-title">
+              <h3>${escapeHtml(item.name)}</h3>
+              <div>
+                <button class="btn-like" data-id="${item.id}" title="Toggle favorite">${state.favs[item.id]? '💖' : '🤍'}</button>
+              </div>
+            </div>
+            <div class="tags small">${(item.tags||[]).map(t=>`<span>${escapeHtml(t)}</span>`).join(' • ')}</div>
+            <div class="actions">
+              <button class="ghost" data-action="share" data-id="${item.id}">Share</button>
+              <button class="ghost" data-action="remove" data-id="${item.id}">Remove</button>
+            </div>
+          </div>
+        `;
+        gallery.appendChild(el);
+      }
+    }
+
+    // Placeholder generator (simple gradient-based URL using placehold.co)
+    function placeholderFor(text){
+      const t = encodeURIComponent(text.split(' ')[0]||'food');
+      return `https://placehold.co/600x400?text=${t}`;
+    }
+
+    // Basic XSS-safe escape
+    function escapeHtml(s){
+      if(!s) return '';
+      return s.replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;"})[c]);
+    }
+
+    // Events
+    byId('q').addEventListener('input', debounce(render,250));
+    byId('sort').addEventListener('change', render);
+    byId('clear').addEventListener('click', ()=>{
+      if(confirm('Reset gallery to defaults? This will clear your favorites and added items.')){
+        state = {items: DEFAULTS.slice(), favs:{}}; saveState(); render();
+      }
+    });
+
+    byId('addBtn').addEventListener('click', ()=>{
+      const name = byId('foodName').value.trim();
+      const img = byId('foodImg').value.trim();
+      const tagsRaw = byId('foodTags').value.trim();
+      if(!name){ alert('Please enter a name for the food.'); return; }
+      const newItem = {id:uid(),name, img: img||placeholderFor(name), tags: tagsRaw? tagsRaw.split(',').map(s=>s.trim()).filter(Boolean):[]};
+      state.items.unshift(newItem);
+      saveState(); render();
+      byId('foodName').value = byId('foodImg').value = byId('foodTags').value = '';
+    });
+
+    gallery.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button');
+      if(!btn) return;
+      const id = btn.dataset.id;
+      const action = btn.dataset.action;
+      if(btn.classList.contains('btn-like')){
+        // toggle
+        state.favs[id] = state.favs[id]?0:1;
+        if(!state.favs[id]) delete state.favs[id];
+        saveState(); render();
+        return;
+      }
+      if(action==='share'){
+        const item = state.items.find(it=>it.id===id);
+        const url = location.href + '#food-' + id;
+        navigator.clipboard?.writeText(`${item.name} — Check it out: ${url}`).then(()=> alert('Share text copied to clipboard!'))
+          .catch(()=> alert('Copy failed.')); 
+        return;
+      }
+      if(action==='remove'){
+        if(confirm('Remove this food from the gallery?')){
+          state.items = state.items.filter(it=>it.id!==id);
+          delete state.favs[id];
+          saveState(); render();
+        }
+      }
+    });
+
+    // Small debounce util
+    function debounce(fn,wait){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),wait); } }
+
+    // initial render
+    render();
+    // Save on page unload
+    window.addEventListener('beforeunload', saveState);
+  </script>
+</body>
+</html>
